@@ -173,8 +173,10 @@ class FutariRelay(private val port: Int = 20101) {
             if (e.message != "Connection reset" && e !is SocketTimeoutException)
                 log.error("Error in client handler", e)
         } finally {
-            // Remove client
-            handler?.stubIp?.let { clients.remove(it) }
+            // Remove client, but only if the stub IP still maps to this connection.
+            // A newer CTL_START with the same keychip closes this socket and takes the entry over;
+            // removing by key alone would unregister that newer connection.
+            handler?.let { clients.remove(it.stubIp, it) }
             socket.close()
             log.info("[-] Client disconnected: ${handler?.clientKey}")
         }
